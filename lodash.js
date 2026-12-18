@@ -288,7 +288,13 @@
   ].join('|'), 'g');
 
   /** Used to detect strings with [zero-width joiners or code points from the astral planes](http://eev.ee/blog/2015/09/12/dark-corners-of-unicode/). */
-  var reHasUnicode = RegExp('[' + rsZWJ + rsAstralRange  + rsComboRange + rsVarRange + ']');
+  var rsIndicRange = '\\u0900-\\u0dff';
+  var reHasUnicode = RegExp('[' + rsZWJ + rsAstralRange  + rsComboRange + rsVarRange + rsIndicRange + ']');
+
+  /** Cached grapheme segmenter for Unicode-aware string splitting and sizing. */
+  var graphemeSegmenter = (typeof Intl == 'object' && Intl && typeof Intl.Segmenter == 'function')
+    ? new Intl.Segmenter(undefined, { 'granularity': 'grapheme' })
+    : undefined;
 
   /** Used to detect strings that need a more robust regexp to match words. */
   var reHasUnicodeWord = /[a-z][A-Z]|[A-Z]{2}[a-z]|[0-9][a-zA-Z]|[a-zA-Z][0-9]|[^a-zA-Z0-9 ]/;
@@ -1386,6 +1392,15 @@
    * @returns {number} Returns the string size.
    */
   function unicodeSize(string) {
+    if (graphemeSegmenter) {
+      var result = 0,
+          iterator = graphemeSegmenter.segment(string)[Symbol.iterator]();
+
+      while (!iterator.next().done) {
+        ++result;
+      }
+      return result;
+    }
     var result = reUnicode.lastIndex = 0;
     while (reUnicode.test(string)) {
       ++result;
@@ -1401,6 +1416,16 @@
    * @returns {Array} Returns the converted array.
    */
   function unicodeToArray(string) {
+    if (graphemeSegmenter) {
+      var result = [],
+          iterator = graphemeSegmenter.segment(string)[Symbol.iterator](),
+          step;
+
+      while (!(step = iterator.next()).done) {
+        result.push(step.value.segment);
+      }
+      return result;
+    }
     return string.match(reUnicode) || [];
   }
 

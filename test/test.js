@@ -23407,6 +23407,20 @@
       assert.deepEqual(_.toArray({ 'a': 1, 'b': 2 }), [1, 2]);
     });
 
+    QUnit.test('should preserve Indic grapheme clusters when Intl.Segmenter is available', function(assert) {
+      assert.expect(4);
+
+      if (typeof Intl == 'object' && Intl && typeof Intl.Segmenter == 'function') {
+        assert.deepEqual(_.toArray('\u0915\u094d\u0937\u092e\u093e'), ['\u0915\u094d\u0937', '\u092e\u093e']);
+        assert.strictEqual(_.size('\u0915\u094d\u0937\u092e\u093e'), 2);
+        assert.strictEqual(_.size('\u0d15\u0d4d\u0d37\u0d2e\u0d3f\u0d15\u0d4d\u0d15\u0d23\u0d02 \u0d38\u0d4d\u0d24\u0d4d\u0d30\u0d40'), 6);
+        assert.strictEqual(_.truncate('\u090f\u0915 \u0932\u0902\u092c\u093e \u0935\u093e\u0915\u094d\u092f', { 'length': 7 }), '\u090f\u0915 \u0932\u0902...');
+      }
+      else {
+        skipAssert(assert, 4);
+      }
+    });
+
     QUnit.test('should convert iterables to arrays', function(assert) {
       assert.expect(1);
 
